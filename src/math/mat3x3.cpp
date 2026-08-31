@@ -5,20 +5,28 @@
 #include "mat3x3.h"
 #include <cmath>
 #include <cstring>
+#include <emmintrin.h>
 
 namespace granny {
+
 void Matrix3x3Multiply(const float a[9], const float b[9], float out[9]) {
+  __m128 b0 = _mm_setr_ps(b[0], b[1], b[2], 0.0f);
+  __m128 b1 = _mm_setr_ps(b[3], b[4], b[5], 0.0f);
+  __m128 b2 = _mm_setr_ps(b[6], b[7], b[8], 0.0f);
+
   float result[9];
-  for (int row = 0; row < 3; ++row) {
-    for (int col = 0; col < 3; ++col) {
-      double acc = static_cast<double>(a[row * 3 + 0]) * b[0 * 3 + col];
-      acc += static_cast<double>(a[row * 3 + 1]) * b[1 * 3 + col];
-      acc += static_cast<double>(a[row * 3 + 2]) * b[2 * 3 + col];
-      result[row * 3 + col] = static_cast<float>(acc);
-    }
+  alignas(16) float tmp[4];
+  for (int r = 0; r < 3; ++r) {
+    __m128 a0 = _mm_set1_ps(a[r * 3 + 0]);
+    __m128 a1 = _mm_set1_ps(a[r * 3 + 1]);
+    __m128 a2 = _mm_set1_ps(a[r * 3 + 2]);
 
+    __m128 res = _mm_add_ps(_mm_add_ps(_mm_mul_ps(a0, b0), _mm_mul_ps(a1, b1)), _mm_mul_ps(a2, b2));
+    _mm_store_ps(tmp, res);
+    result[r * 3 + 0] = tmp[0];
+    result[r * 3 + 1] = tmp[1];
+    result[r * 3 + 2] = tmp[2];
   }
-
   std::memcpy(out, result, sizeof(result));
 }
 
@@ -29,17 +37,23 @@ void Matrix3x3Multiply(const float a[9], const float b[9], float out[9]) {
  * @param out Result of transpose(a) * b (9 floats).
  */
 void Matrix3x3MultiplyTransA(const float a[9], const float b[9], float out[9]) {
+  __m128 b0 = _mm_setr_ps(b[0], b[1], b[2], 0.0f);
+  __m128 b1 = _mm_setr_ps(b[3], b[4], b[5], 0.0f);
+  __m128 b2 = _mm_setr_ps(b[6], b[7], b[8], 0.0f);
+
   float result[9];
-  for (int row = 0; row < 3; ++row) {
-    for (int col = 0; col < 3; ++col) {
-      double acc = static_cast<double>(a[0 * 3 + row]) * b[0 * 3 + col];
-      acc += static_cast<double>(a[1 * 3 + row]) * b[1 * 3 + col];
-      acc += static_cast<double>(a[2 * 3 + row]) * b[2 * 3 + col];
-      result[row * 3 + col] = static_cast<float>(acc);
-    }
+  alignas(16) float tmp[4];
+  for (int r = 0; r < 3; ++r) {
+    __m128 a0 = _mm_set1_ps(a[0 * 3 + r]);
+    __m128 a1 = _mm_set1_ps(a[1 * 3 + r]);
+    __m128 a2 = _mm_set1_ps(a[2 * 3 + r]);
 
+    __m128 res = _mm_add_ps(_mm_add_ps(_mm_mul_ps(a0, b0), _mm_mul_ps(a1, b1)), _mm_mul_ps(a2, b2));
+    _mm_store_ps(tmp, res);
+    result[r * 3 + 0] = tmp[0];
+    result[r * 3 + 1] = tmp[1];
+    result[r * 3 + 2] = tmp[2];
   }
-
   std::memcpy(out, result, sizeof(result));
 }
 
@@ -49,14 +63,21 @@ void Matrix3x3MultiplyTransA(const float a[9], const float b[9], float out[9]) {
  * @param v Vector to transform (3 floats, modified in place).
  */
 void Matrix3x3MultiplyVec3(const float m[9], float v[3]) {
-  const float x = v[0], y = v[1], z = v[2];
-  for (int row = 0; row < 3; ++row) {
-    double acc = static_cast<double>(x) * m[row * 3 + 0];
-    acc += static_cast<double>(y) * m[row * 3 + 1];
-    acc += static_cast<double>(z) * m[row * 3 + 2];
-    v[row] = static_cast<float>(acc);
-  }
+  __m128 vx = _mm_set1_ps(v[0]);
+  __m128 vy = _mm_set1_ps(v[1]);
+  __m128 vz = _mm_set1_ps(v[2]);
 
+  __m128 col0 = _mm_setr_ps(m[0], m[3], m[6], 0.0f);
+  __m128 col1 = _mm_setr_ps(m[1], m[4], m[7], 0.0f);
+  __m128 col2 = _mm_setr_ps(m[2], m[5], m[8], 0.0f);
+
+  __m128 res = _mm_add_ps(_mm_add_ps(_mm_mul_ps(vx, col0), _mm_mul_ps(vy, col1)), _mm_mul_ps(vz, col2));
+
+  alignas(16) float tmp[4];
+  _mm_store_ps(tmp, res);
+  v[0] = tmp[0];
+  v[1] = tmp[1];
+  v[2] = tmp[2];
 }
 
 /**
@@ -69,13 +90,9 @@ void Matrix3x3MultiplyVec3(const float m[9], float v[3]) {
  * @param delta Delta transform to apply (16 floats).
  */
 void Matrix3SetIdentity(float out[9]) {
-  for (int row = 0; row < 3; ++row) {
-    for (int col = 0; col < 3; ++col) {
-      out[row * 3 + col] = (row == col) ? 1.0f : 0.0f;
-    }
-
-  }
-
+  out[0] = 1.0f; out[1] = 0.0f; out[2] = 0.0f;
+  out[3] = 0.0f; out[4] = 1.0f; out[5] = 0.0f;
+  out[6] = 0.0f; out[7] = 0.0f; out[8] = 1.0f;
 }
 
 /**
@@ -85,13 +102,9 @@ void Matrix3SetIdentity(float out[9]) {
  */
 void Matrix3Transpose(float out[9], const float in[9]) {
   float result[9];
-  for (int row = 0; row < 3; ++row) {
-    for (int col = 0; col < 3; ++col) {
-      result[col * 3 + row] = in[row * 3 + col];
-    }
-
-  }
-
+  result[0] = in[0]; result[1] = in[3]; result[2] = in[6];
+  result[3] = in[1]; result[4] = in[4]; result[5] = in[7];
+  result[6] = in[2]; result[7] = in[5]; result[8] = in[8];
   std::memcpy(out, result, sizeof(result));
 }
 
@@ -134,18 +147,7 @@ void Matrix3InverseF(const float m[9], float out[9]) {
  * @param out Result of a * b (9 floats).
  */
 void Matrix3MultiplyF(const float a[9], const float b[9], float out[9]) {
-  float result[9];
-  for (int row = 0; row < 3; ++row) {
-    for (int col = 0; col < 3; ++col) {
-      float acc = a[row * 3 + 0] * b[0 * 3 + col];
-      acc += a[row * 3 + 1] * b[1 * 3 + col];
-      acc += a[row * 3 + 2] * b[2 * 3 + col];
-      result[row * 3 + col] = acc;
-    }
-
-  }
-
-  std::memcpy(out, result, sizeof(result));
+  Matrix3x3Multiply(a, b, out);
 }
 
 /**
@@ -156,17 +158,11 @@ void Matrix3MultiplyF(const float a[9], const float b[9], float out[9]) {
  */
 void Matrix3Vector3MultiplyF(float out[3], const float m[9],
                              const float v[3]) {
-  float result[3];
-  for (int row = 0; row < 3; ++row) {
-    float acc = m[row * 3 + 0] * v[0];
-    acc += m[row * 3 + 1] * v[1];
-    acc += m[row * 3 + 2] * v[2];
-    result[row] = acc;
-  }
-
-  out[0] = result[0];
-  out[1] = result[1];
-  out[2] = result[2];
+  float vec[3] = {v[0], v[1], v[2]};
+  Matrix3x3MultiplyVec3(m, vec);
+  out[0] = vec[0];
+  out[1] = vec[1];
+  out[2] = vec[2];
 }
 
 /**

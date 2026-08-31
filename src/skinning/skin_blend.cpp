@@ -11,6 +11,7 @@
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
+#include <emmintrin.h>
 
 namespace granny {
 
@@ -60,26 +61,42 @@ const float *BoneTranslation(const uint8_t *bone_transforms,
 void SkinBlendComputePositions(const uint8_t *bone_transforms,
                                uint32_t vertex_count, const float *src_pos,
                                const uint32_t *weight_runs, float *dst_pos) {
+  alignas(16) float tmp[4];
   for (uint32_t v = 0; v < vertex_count; ++v) {
-    const float x = src_pos[0], y = src_pos[1], z = src_pos[2];
+    __m128 vx = _mm_set1_ps(src_pos[0]);
+    __m128 vy = _mm_set1_ps(src_pos[1]);
+    __m128 vz = _mm_set1_ps(src_pos[2]);
     src_pos += 3;
+
     uint32_t run_count = *weight_runs;
     ++weight_runs;
-    float ax = 0.0f, ay = 0.0f, az = 0.0f;
+
+    __m128 accum = _mm_setzero_ps();
     for (uint32_t r = 0; r < run_count; ++r) {
       const uint32_t bone_index = weight_runs[0];
       float weight;
       std::memcpy(&weight, &weight_runs[1], sizeof(weight));
       weight_runs += 2;
+
       const float *m = BoneMatrix(bone_transforms, bone_index);
       const float *t = BoneTranslation(bone_transforms, bone_index);
-      ax += (x * m[0] + y * m[1] + z * m[2] + t[0]) * weight;
-      ay += (x * m[3] + y * m[4] + z * m[5] + t[1]) * weight;
-      az += (x * m[6] + y * m[7] + z * m[8] + t[2]) * weight;
+
+      __m128 col0 = _mm_setr_ps(m[0], m[3], m[6], 0.0f);
+      __m128 col1 = _mm_setr_ps(m[1], m[4], m[7], 0.0f);
+      __m128 col2 = _mm_setr_ps(m[2], m[5], m[8], 0.0f);
+      __m128 t_vec = _mm_setr_ps(t[0], t[1], t[2], 0.0f);
+      __m128 w_vec = _mm_set1_ps(weight);
+
+      __m128 pos_tr = _mm_add_ps(_mm_add_ps(_mm_mul_ps(vx, col0), _mm_mul_ps(vy, col1)),
+                                 _mm_add_ps(_mm_mul_ps(vz, col2), t_vec));
+
+      accum = _mm_add_ps(accum, _mm_mul_ps(pos_tr, w_vec));
     }
-    dst_pos[0] = ax;
-    dst_pos[1] = ay;
-    dst_pos[2] = az;
+
+    _mm_store_ps(tmp, accum);
+    dst_pos[0] = tmp[0];
+    dst_pos[1] = tmp[1];
+    dst_pos[2] = tmp[2];
     dst_pos += 3;
   }
 }
@@ -99,28 +116,40 @@ void SkinBlendComputePositions(const uint8_t *bone_transforms,
 void SkinBlendComputeNormals(const uint8_t *bone_transforms,
                              uint32_t vertex_count, const float *src_normal,
                              const uint32_t *weight_runs, float *dst_normal) {
+  alignas(16) float tmp[4];
   for (uint32_t v = 0; v < vertex_count; ++v) {
-    const float x = src_normal[0], y = src_normal[1], z = src_normal[2];
+    __m128 nx = _mm_set1_ps(src_normal[0]);
+    __m128 ny = _mm_set1_ps(src_normal[1]);
+    __m128 nz = _mm_set1_ps(src_normal[2]);
     src_normal += 3;
+
     uint32_t run_count = *weight_runs;
     ++weight_runs;
-    float ax = 0.0f, ay = 0.0f, az = 0.0f;
+
+    __m128 accum = _mm_setzero_ps();
     for (uint32_t r = 0; r < run_count; ++r) {
       const uint32_t bone_index = weight_runs[0];
       float weight;
       std::memcpy(&weight, &weight_runs[1], sizeof(weight));
       weight_runs += 2;
+
       const float *m = BoneMatrix(bone_transforms, bone_index);
-      ax += (x * m[0] + y * m[1] + z * m[2]) * weight;
-      ay += (x * m[3] + y * m[4] + z * m[5]) * weight;
-      az += (x * m[6] + y * m[7] + z * m[8]) * weight;
+
+      __m128 col0 = _mm_setr_ps(m[0], m[3], m[6], 0.0f);
+      __m128 col1 = _mm_setr_ps(m[1], m[4], m[7], 0.0f);
+      __m128 col2 = _mm_setr_ps(m[2], m[5], m[8], 0.0f);
+      __m128 w_vec = _mm_set1_ps(weight);
+
+      __m128 norm_tr = _mm_add_ps(_mm_add_ps(_mm_mul_ps(nx, col0), _mm_mul_ps(ny, col1)),
+                                  _mm_mul_ps(nz, col2));
+
+      accum = _mm_add_ps(accum, _mm_mul_ps(norm_tr, w_vec));
     }
-    // Store unnormalized blended normals:
-    // raw weighted sum. Renormalizing is a separate, opt-in tail pass in
-    // SkinBlendProduce gated on the session's normalize preference.
-    dst_normal[0] = ax;
-    dst_normal[1] = ay;
-    dst_normal[2] = az;
+
+    _mm_store_ps(tmp, accum);
+    dst_normal[0] = tmp[0];
+    dst_normal[1] = tmp[1];
+    dst_normal[2] = tmp[2];
     dst_normal += 3;
   }
 }
@@ -142,12 +171,26 @@ void SkinBlendSingleBonePositions(const uint8_t *bone_transforms,
                                   const float *src_pos, float *dst_pos) {
   const float *m = BoneMatrix(bone_transforms, bone_index);
   const float *t = BoneTranslation(bone_transforms, bone_index);
+
+  __m128 col0 = _mm_setr_ps(m[0], m[3], m[6], 0.0f);
+  __m128 col1 = _mm_setr_ps(m[1], m[4], m[7], 0.0f);
+  __m128 col2 = _mm_setr_ps(m[2], m[5], m[8], 0.0f);
+  __m128 t_vec = _mm_setr_ps(t[0], t[1], t[2], 0.0f);
+
+  alignas(16) float tmp[4];
   for (uint32_t v = 0; v < vertex_count; ++v) {
-    const float x = src_pos[0], y = src_pos[1], z = src_pos[2];
+    __m128 vx = _mm_set1_ps(src_pos[0]);
+    __m128 vy = _mm_set1_ps(src_pos[1]);
+    __m128 vz = _mm_set1_ps(src_pos[2]);
     src_pos += 3;
-    dst_pos[0] = x * m[0] + y * m[1] + z * m[2] + t[0];
-    dst_pos[1] = x * m[3] + y * m[4] + z * m[5] + t[1];
-    dst_pos[2] = x * m[6] + y * m[7] + z * m[8] + t[2];
+
+    __m128 res = _mm_add_ps(_mm_add_ps(_mm_mul_ps(vx, col0), _mm_mul_ps(vy, col1)),
+                            _mm_add_ps(_mm_mul_ps(vz, col2), t_vec));
+
+    _mm_store_ps(tmp, res);
+    dst_pos[0] = tmp[0];
+    dst_pos[1] = tmp[1];
+    dst_pos[2] = tmp[2];
     dst_pos += 3;
   }
 }
@@ -168,14 +211,25 @@ void SkinBlendSingleBoneNormals(const uint8_t *bone_transforms,
                                 uint32_t bone_index, uint32_t vertex_count,
                                 const float *src_normal, float *dst_normal) {
   const float *m = BoneMatrix(bone_transforms, bone_index);
+
+  __m128 col0 = _mm_setr_ps(m[0], m[3], m[6], 0.0f);
+  __m128 col1 = _mm_setr_ps(m[1], m[4], m[7], 0.0f);
+  __m128 col2 = _mm_setr_ps(m[2], m[5], m[8], 0.0f);
+
+  alignas(16) float tmp[4];
   for (uint32_t v = 0; v < vertex_count; ++v) {
-    const float x = src_normal[0], y = src_normal[1], z = src_normal[2];
+    __m128 nx = _mm_set1_ps(src_normal[0]);
+    __m128 ny = _mm_set1_ps(src_normal[1]);
+    __m128 nz = _mm_set1_ps(src_normal[2]);
     src_normal += 3;
-    // Rotation only, and no normalization - SkinBlendSingleBoneNormals
-    // Store rotated normal vector.
-    dst_normal[0] = x * m[0] + y * m[1] + z * m[2];
-    dst_normal[1] = x * m[3] + y * m[4] + z * m[5];
-    dst_normal[2] = x * m[6] + y * m[7] + z * m[8];
+
+    __m128 res = _mm_add_ps(_mm_add_ps(_mm_mul_ps(nx, col0), _mm_mul_ps(ny, col1)),
+                            _mm_mul_ps(nz, col2));
+
+    _mm_store_ps(tmp, res);
+    dst_normal[0] = tmp[0];
+    dst_normal[1] = tmp[1];
+    dst_normal[2] = tmp[2];
     dst_normal += 3;
   }
 }
