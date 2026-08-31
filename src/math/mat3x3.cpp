@@ -110,8 +110,8 @@ void Matrix3InverseF(const float m[9], float out[9]) {
   const float f3 = m3 * m8 - m6 * m5;
   const float f4 = m7 * m3 - m6 * m4;
   const float det = f4 * m2 + (f1 * m0 - f3 * m1);
-  if (det == 0.0f) {
-    std::memcpy(out, m, 9 * sizeof(float));
+  if (std::fabs(det) < 1e-12f || std::isnan(det)) {
+    Matrix3SetIdentity(out);
     return;
   }
 

@@ -39,8 +39,9 @@ bool GroupTrackSample(const Animation *anim, uint32_t track_index,
   const float *prev_time = nullptr;
   const float *cur_time = nullptr;
   const uint32_t *node = head;
+  uint32_t loop_guard = 0;
   do {
-    if (cur_time != nullptr) {
+    if (cur_time != nullptr || ++loop_guard > 10000) {
       break;
     }
     const float *node_time = reinterpret_cast<const float *>(node + 2);
@@ -52,7 +53,7 @@ bool GroupTrackSample(const Animation *anim, uint32_t track_index,
       cur_time = node_time;
     }
     node = reinterpret_cast<const uint32_t *>(*node);
-  } while (node != reinterpret_cast<const uint32_t *>(group));
+  } while (node != nullptr && node != reinterpret_cast<const uint32_t *>(group));
 
   if (prev_time == nullptr) {
     if (cur_time == nullptr) {
@@ -78,7 +79,7 @@ bool GroupTrackSample(const Animation *anim, uint32_t track_index,
   const float *prev_xf = prev_time + 1;
   const float *cur_xf = cur_time + 1;
 
-  if (delta == 0.0f) {
+  if (std::fabs(delta) < 1e-6f) {
     for (int i = 0; i < 16; ++i) {
       out[i] = cur_xf[i];
     }

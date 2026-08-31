@@ -271,6 +271,8 @@ int Session_LockForRayIntersection(Session *session,
     dir[0] *= inv_len;
     dir[1] *= inv_len;
     dir[2] *= inv_len;
+  } else {
+    dir[0] = 0.0f; dir[1] = 0.0f; dir[2] = 1.0f;
   }
   RayIntersectionLock lock;
   RayIntersectModel(model, origin, dir, lock);

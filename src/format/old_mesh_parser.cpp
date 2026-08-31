@@ -33,6 +33,7 @@ void ParseChild(OldMeshChild &child, OldStream &stream) {
           if (data != nullptr && bspan >= 4 && bspan <= 0x1000000u) {
             OldMeshChild::TexBlock block;
             std::memcpy(&block.Stride, data, 4);
+            if (block.Stride == 0) continue;
             block.Count = (bspan - 4) / (block.Stride * 4);
             block.Data = data + 4;
             child.TexBlocks.push_back(block);
@@ -82,9 +83,11 @@ void ParseMeshEntry(OldMeshEntry &entry, OldStream &stream) {
           uint32_t dword_off = 0;
           const uint32_t payload_dwords = (span - 12) / 4;
           for (uint32_t v = 0; v < vcount && dword_off < payload_dwords; ++v) {
+            if (p + 4 > data + span) break;
             entry.WeightOffsets[v] = dword_off;
             uint32_t bones = 0;
             std::memcpy(&bones, p, 4);
+            if (p + 4 + static_cast<size_t>(bones) * 8 > data + span) break;
             dword_off += 1 + bones * 2;
             p += 4 + bones * 8;
           }

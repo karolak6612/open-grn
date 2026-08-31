@@ -111,33 +111,36 @@ void MatrixToQuat(const float m[9], float out[4]) {
   const float trace = m[0] + m[4] + m[8];
   if (trace > 0.0f) {
     float s = std::sqrt(trace + 1.0f) * 2.0f;
+    if (s < 1e-6f) s = 1e-6f;
     out[3] = 0.25f * s;
     out[0] = (m[7] - m[5]) / s;
     out[1] = (m[2] - m[6]) / s;
     out[2] = (m[3] - m[1]) / s;
   } else if (m[0] > m[4] && m[0] > m[8]) {
-
-    float s = std::sqrt(1.0f + m[0] - m[4] - m[8]) * 2.0f;
+    const float val = (std::max)(0.0f, 1.0f + m[0] - m[4] - m[8]);
+    float s = std::sqrt(val) * 2.0f;
+    if (s < 1e-6f) s = 1e-6f;
     out[3] = (m[7] - m[5]) / s;
     out[0] = 0.25f * s;
     out[1] = (m[3] + m[1]) / s;
     out[2] = (m[2] + m[6]) / s;
   } else if (m[4] > m[8]) {
-
-    float s = std::sqrt(1.0f + m[4] - m[0] - m[8]) * 2.0f;
+    const float val = (std::max)(0.0f, 1.0f + m[4] - m[0] - m[8]);
+    float s = std::sqrt(val) * 2.0f;
+    if (s < 1e-6f) s = 1e-6f;
     out[3] = (m[2] - m[6]) / s;
     out[0] = (m[3] + m[1]) / s;
     out[1] = 0.25f * s;
     out[2] = (m[7] + m[5]) / s;
   } else {
-
-    float s = std::sqrt(1.0f + m[8] - m[0] - m[4]) * 2.0f;
+    const float val = (std::max)(0.0f, 1.0f + m[8] - m[0] - m[4]);
+    float s = std::sqrt(val) * 2.0f;
+    if (s < 1e-6f) s = 1e-6f;
     out[3] = (m[3] - m[1]) / s;
     out[0] = (m[2] + m[6]) / s;
     out[1] = (m[7] + m[5]) / s;
     out[2] = 0.25f * s;
   }
-
 }
 
 /**
@@ -156,8 +159,13 @@ void MatrixToQuat(const float m[9], float out[4]) {
  */
 void QuatNormalize(float q[4]) {
   const float dot = QuatDot(q, q);
-  if (dot > 0.0f) {
-    const float scale = 0.5f * (3.0f - dot);
+  if (dot > 1e-12f) {
+    float scale;
+    if (std::fabs(dot - 1.0f) < 0.05f) {
+      scale = 0.5f * (3.0f - dot);
+    } else {
+      scale = 1.0f / std::sqrt(dot);
+    }
     q[0] *= scale;
     q[1] *= scale;
     q[2] *= scale;

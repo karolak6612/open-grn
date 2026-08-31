@@ -32,7 +32,7 @@ constexpr size_t kFrameHeaderSkip = 0x0C; ///< Header: channelId + unknown + for
  */
 InterleavedTrack *InterleavedTrackCreate(const uint8_t *record,
                                          size_t record_size) {
-  if (record_size < kFrameHeaderSkip) {
+  if (record == nullptr || record_size < kFrameHeaderSkip) {
     return nullptr;
   }
   const size_t payload_size = record_size - kFrameHeaderSkip;
