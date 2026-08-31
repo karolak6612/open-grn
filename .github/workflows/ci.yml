@@ -2,9 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [ main, master ]
+    branches: [ '**' ]
   pull_request:
-    branches: [ main, master ]
+    branches: [ '**' ]
 
 jobs:
   build:
@@ -36,6 +36,10 @@ jobs:
       - name: Build (${{ matrix.config }})
         run: |
           cmake --build build/${{ matrix.preset }} --config ${{ matrix.config }}
+
+      - name: Run Tests (${{ matrix.preset }})
+        run: |
+          ctest --preset ${{ matrix.preset }} --output-on-failure
 
       - name: Upload granny.dll artifact
         uses: actions/upload-artifact@v4
