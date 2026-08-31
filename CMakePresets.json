@@ -1,0 +1,46 @@
+{
+  "version": 6,
+  "configurePresets": [
+    {
+      "name": "x86-debug",
+      "displayName": "x86 (32-bit) clang-cl debug",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/x86-debug",
+      "cacheVariables": {
+        "CMAKE_C_COMPILER": "C:/Program Files/Microsoft Visual Studio/18/Community/VC/Tools/Llvm/x64/bin/clang-cl.exe",
+        "CMAKE_CXX_COMPILER": "C:/Program Files/Microsoft Visual Studio/18/Community/VC/Tools/Llvm/x64/bin/clang-cl.exe",
+        "CMAKE_BUILD_TYPE": "Debug",
+        "CMAKE_C_FLAGS": "--target=i686-pc-windows-msvc",
+        "CMAKE_CXX_FLAGS": "--target=i686-pc-windows-msvc",
+        "CMAKE_RC_COMPILER": "C:/Program Files (x86)/Windows Kits/10/bin/10.0.28000.0/x86/rc.exe",
+        "GRANNY_TARGET_ARCH": "x86"
+      }
+    },
+    {
+      "name": "x86-release",
+      "displayName": "x86 (32-bit) clang-cl release",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/x86-release",
+      "cacheVariables": {
+        "CMAKE_C_COMPILER": "C:/Program Files/Microsoft Visual Studio/18/Community/VC/Tools/Llvm/x64/bin/clang-cl.exe",
+        "CMAKE_CXX_COMPILER": "C:/Program Files/Microsoft Visual Studio/18/Community/VC/Tools/Llvm/x64/bin/clang-cl.exe",
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_C_FLAGS": "--target=i686-pc-windows-msvc",
+        "CMAKE_CXX_FLAGS": "--target=i686-pc-windows-msvc",
+        "CMAKE_RC_COMPILER": "C:/Program Files (x86)/Windows Kits/10/bin/10.0.28000.0/x86/rc.exe",
+        "GRANNY_TARGET_ARCH": "x86"
+      }
+    }
+  ],
+  "buildPresets": [
+    { "name": "x86-debug", "configurePreset": "x86-debug" },
+    { "name": "x86-release", "configurePreset": "x86-release" }
+  ],
+  "testPresets": [
+    {
+      "name": "x86-debug",
+      "configurePreset": "x86-debug",
+      "output": { "outputOnFailure": true }
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+
+jobs:
+  build:
+    name: Build (${{ matrix.config }})
+    runs-on: windows-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - preset: x86-debug
+            config: Debug
+          - preset: x86-release
+            config: Release
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up MSVC (x86 environment)
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x86
+
+      - name: Configure CMake (${{ matrix.preset }})
+        run: |
+          cmake --preset ${{ matrix.preset }}
+
+      - name: Build (${{ matrix.config }})
+        run: |
+          cmake --build build/${{ matrix.preset }} --config ${{ matrix.config }}
+
+      - name: Upload granny.dll artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: granny-dll-${{ matrix.config }}
+          path: build/${{ matrix.preset }}/granny.dll
+          if-no-files-found: error

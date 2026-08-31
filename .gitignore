@@ -1,0 +1,40 @@
+# Build directories
+build/
+bin/
+out/
+.vs/
+.vscode/
+.idea/
+
+# CMake artifacts
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+Makefile
+*.user
+
+# Compiled binaries and libraries
+*.obj
+*.o
+*.lib
+*.a
+*.exp
+*.pdb
+*.ilk
+*.dll
+*.exe
+
+# Python artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Logs and scratch output
+*.log
+*.tmp
+o.txt
+orig.txt
+r.txt
+repl.txt
+replacement_out.txt
