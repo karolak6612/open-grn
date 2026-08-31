@@ -1,4 +1,4 @@
-# open-grn — Open-Source Compatibility Implementation for 32-bit Legacy 3D Game Engines
+# open-grn - Open-Source Compatibility Implementation for 32-bit Legacy 3D Game Engines
 
 
 An open-source, clean-room compatibility library and 1:1 drop-in replacement for the legacy 32-bit `granny.dll` (1.2b, PE i386).
