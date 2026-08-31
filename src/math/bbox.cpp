@@ -88,20 +88,11 @@ void BoxAccumulateMax(float *max_out, const float *bpos, const float *bmat,
         a0[0] = out[0] + a0[0];
         a0[1] = out[1] + a0[1];
         a0[2] = out[2] + a0[2];
-        float acc[3] = {0.0f, 0.0f, 0.0f};
-        for (int row = 0; row < 3; ++row) {
-          acc[row] = a0[0] * 0.0f;
-          acc[row] = a0[1] * 0.0f + acc[row];
-          acc[row] = a0[2] * 0.0f + acc[row];
-        }
-
         for (int idx = 0; idx < 3; ++idx) {
-          float av = std::fabs(acc[idx]);
-          if (av < max_out[idx]) {
-            av = max_out[idx];
+          float av = std::fabs(a0[idx]);
+          if (av > max_out[idx]) {
+            max_out[idx] = av;
           }
-
-          max_out[idx] = av;
         }
 
       }

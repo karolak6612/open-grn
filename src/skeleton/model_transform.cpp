@@ -26,9 +26,11 @@ void ComposeSlotTransform(uint8_t *slot, const float position[3],
 
   const float len = std::sqrt(granny::QuatDot(old_quat, old_quat));
   float q_norm[4] = {old_quat[0], old_quat[1], old_quat[2], old_quat[3]};
-  if (len > 0.0f) {
+  if (len > 1e-12f) {
     const float inv_len = 1.0f / len;
     for (int i = 0; i < 4; ++i) q_norm[i] *= inv_len;
+  } else {
+    q_norm[0] = 0.0f; q_norm[1] = 0.0f; q_norm[2] = 0.0f; q_norm[3] = 1.0f;
   }
   float r[9];
   granny::QuatToMatrix(q_norm, r);

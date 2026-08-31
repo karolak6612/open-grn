@@ -246,6 +246,9 @@ void SkinBlendRefreshBoneTransforms(MaterializedMesh &mesh, const Model &model) 
   }
   for (uint32_t b = 0;
        b < mesh.BoneCount && b < mesh.BoneSlotIndices.size(); ++b) {
+    if (mesh.BindBoneTransforms.size() < static_cast<size_t>(b + 1) * 16) {
+      continue;
+    }
     float current[16];
     const uint32_t slot_idx = (wear_slots != nullptr && b < wear_slots->size())
                                   ? (*wear_slots)[b]
@@ -301,6 +304,9 @@ void SkinBlendComputeSkinnedChannels(const MaterializedMesh &mesh, const Model &
   std::vector<uint8_t> current_bone_transforms(static_cast<size_t>(mesh.BoneCount) * 0x7C, 0);
   for (uint32_t b = 0;
        b < mesh.BoneCount && b < mesh.BoneSlotIndices.size(); ++b) {
+    if (mesh.BindBoneTransforms.size() < static_cast<size_t>(b + 1) * 16) {
+      continue;
+    }
     float current[16];
     const uint32_t slot_idx = (wear_slots != nullptr && b < wear_slots->size())
                                   ? (*wear_slots)[b]

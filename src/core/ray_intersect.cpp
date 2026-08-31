@@ -90,7 +90,9 @@ void RayIntersectModel(const Model *model, const float origin[3],
 
     const float *positions = nullptr;
     std::memcpy(&positions, entry + 0x1C, sizeof(positions));
-    if (positions == nullptr) continue;
+    uint32_t vertex_count = 0;
+    std::memcpy(&vertex_count, entry + 0x18, sizeof(vertex_count));
+    if (positions == nullptr || vertex_count == 0) continue;
 
     // ModelMeshEntry +0x24 is the normal channel, the counterpart of the
     // +0x1C position channel used above. It was never read here, so every
@@ -111,6 +113,8 @@ void RayIntersectModel(const Model *model, const float origin[3],
       uint16_t i0 = indices[t * 3 + 0];
       uint16_t i1 = indices[t * 3 + 1];
       uint16_t i2 = indices[t * 3 + 2];
+
+      if (i0 >= vertex_count || i1 >= vertex_count || i2 >= vertex_count) continue;
 
       const float *v0 = &positions[i0 * 3];
       const float *v1 = &positions[i1 * 3];

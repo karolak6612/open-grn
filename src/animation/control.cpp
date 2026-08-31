@@ -671,7 +671,8 @@ void ControlAdvanceTime(Control *control, double old_clock, double new_clock) {
   const double elapsed = scaled_elapsed(old_clock);
   const double time_a = elapsed;
   const double time_b = (new_clock - old_clock) * control->Scale + elapsed;
-  double clamped = (elapsed < duration) ? elapsed : duration;
+  const double new_elapsed = scaled_elapsed(new_clock);
+  double clamped = (new_elapsed < duration) ? new_elapsed : duration;
   if (control->Scale <= 0.0001) {
     clamped = control->ClampedElapsedTime;
   } else {

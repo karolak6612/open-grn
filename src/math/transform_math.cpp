@@ -45,7 +45,10 @@ void TransformRebuild(const float in[16], float out[16]) {
   out[3] = in[6];
   const double q0 = out[0], q1 = out[1], q2 = out[2], q3 = out[3];
   const double qq = q0 * q0 + q1 * q1 + q2 * q2 + q3 * q3;
-  const double renorm = (3.0 - qq) * 0.5;
+  double renorm = 1.0;
+  if (qq > 1e-12) {
+    renorm = (std::fabs(qq - 1.0) < 0.05) ? (3.0 - qq) * 0.5 : (1.0 / std::sqrt(qq));
+  }
   out[0] = static_cast<float>(q0 * renorm);
   out[1] = static_cast<float>(q1 * renorm);
   out[2] = static_cast<float>(q2 * renorm);
@@ -231,7 +234,10 @@ void TransformComposeSample(float this_transform[16], const float delta[16]) {
        static_cast<double>(q_this[2]) * q_delta[2] +
        static_cast<double>(q_this[0]) * q_delta[0]);
   const double qq = qx * qx + qy * qy + qz * qz + qw * qw;
-  const double renorm = (3.0 - qq) * 0.5;
+  double renorm = 1.0;
+  if (qq > 1e-12) {
+    renorm = (std::fabs(qq - 1.0) < 0.05) ? (3.0 - qq) * 0.5 : (1.0 / std::sqrt(qq));
+  }
   q_this[0] = static_cast<float>(qx * renorm);
   q_this[1] = static_cast<float>(qy * renorm);
   q_this[2] = static_cast<float>(qz * renorm);
@@ -305,9 +311,12 @@ void TransformBlend(float this_transform[16], float t, const float other[16]) {
                      static_cast<double>(blended[1]) * blended[1] +
                      static_cast<double>(blended[2]) * blended[2] +
                      static_cast<double>(blended[3]) * blended[3];
-  const double renorm = (3.0 - qq) * 0.5;
+  double renorm_blend = 1.0;
+  if (qq > 1e-12) {
+    renorm_blend = (std::fabs(qq - 1.0) < 0.05) ? (3.0 - qq) * 0.5 : (1.0 / std::sqrt(qq));
+  }
   for (int i = 0; i < 4; ++i) {
-    this_transform[3 + i] = static_cast<float>(blended[i] * renorm);
+    this_transform[3 + i] = static_cast<float>(blended[i] * renorm_blend);
   }
 
   for (int i = 0; i < 9; ++i) {
